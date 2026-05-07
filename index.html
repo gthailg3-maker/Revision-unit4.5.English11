@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ENGLISH 11 REVISION HUB</title>
+    <!-- Thư viện cần thiết -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        /* Loại bỏ viền xanh khi chọn trên mobile */
+        button, input, select { -webkit-tap-highlight-color: transparent; }
+    </style>
+</head>
+<body class="bg-[#F7F9FC] text-gray-900 overflow-x-hidden">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        // --- CẤU HÌNH ---
+        const apiKey = ""; // Gemini API Key
+        const GEMINI_MODEL = "gemini-2.5-flash-preview-09-2025";
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyL8s-v3yD2X9QfVJ36zMI2I7md312yvsBlHCr_XqoJQ2nwri5QrbQuJNw3dLfm_9Op/exec";
+
+        const QUESTIONS_DATA = {
+            unit4: [
+                { id: 'u4-q1', category: 'Từ vựng', type: 'mcq', level: 'Nhận biết', question: 'ASEAN stands for ______.', options: ['Association of Southeast Asian Nations', 'Asian Student Education Association', 'Association of Southern Asian Nature', 'Asian Social English Network'], answer: 'Association of Southeast Asian Nations', explanation: 'ASEAN là viết tắt của Hiệp hội các quốc gia Đông Nam Á.' },
+                { id: 'u4-q2', category: 'Từ vựng', type: 'mcq', level: 'Nhận biết', question: 'Viet Nam is a ______ of ASEAN.', options: ['member state', 'scholarship', 'participant', 'project'], answer: 'member state', explanation: 'Member state có nghĩa là quốc gia thành viên.' },
+                { id: 'u4-q3', category: 'Từ vựng', type: 'mcq', level: 'Thông hiểu', question: 'ASEAN helps countries promote ______.', options: ['cooperation', 'pollution', 'drought', 'flood'], answer: 'cooperation', explanation: 'ASEAN giúp các nước thúc đẩy sự hợp tác.' },
+                { id: 'u4-q4', category: 'Kỹ năng', type: 'mcq', level: 'Thông hiểu', question: 'Students who join exchange programmes can improve ______.', options: ['communication skills', 'fossil fuels', 'greenhouse gases', 'emissions'], answer: 'communication skills', explanation: 'Tham gia chương trình trao đổi giúp cải thiện kỹ năng giao tiếp.' },
+                { id: 'u4-q5', category: 'Từ vựng', type: 'mcq', level: 'Nhận biết', question: 'The word "diversity" means ______.', options: ['sự đa dạng', 'sự phát thải', 'hạn hán', 'nhiên liệu'], answer: 'sự đa dạng', explanation: 'Diversity có nghĩa là sự đa dạng.' },
+                { id: 'u4-q6', category: 'Từ vựng', type: 'mcq', level: 'Thông hiểu', question: 'A person who takes part in an activity is a ______.', options: ['participant', 'economy', 'region', 'result'], answer: 'participant', explanation: 'Participant là người tham gia.' },
+                { id: 'u4-q7', category: 'Ngữ pháp', type: 'mcq', level: 'Thông hiểu', question: 'ASEAN is an organisation ______ promotes cooperation.', options: ['that', 'whose', 'when', 'where'], answer: 'that', explanation: 'Dùng "that" thay cho danh từ chỉ vật làm chủ ngữ.' },
+                { id: 'u4-q8', category: 'Ngữ pháp', type: 'mcq', level: 'Thông hiểu', question: 'Students ______ join ASEAN youth programmes can learn leadership skills.', options: ['who', 'which', 'whose', 'where'], answer: 'who', explanation: 'Dùng "who" thay cho danh từ chỉ người làm chủ ngữ.' },
+                { id: 'u4-q9', category: 'Từ vựng', type: 'matching', level: 'Nhận biết', question: 'Ghép từ tiếng Anh với nghĩa tiếng Việt tương ứng:', pairs: [ { left: 'ASEAN', right: 'Hiệp hội các quốc gia Đông Nam Á' }, { left: 'scholarship', right: 'học bổng' }, { left: 'solidarity', right: 'tinh thần đoàn kết' }, { left: 'cultural exchange', right: 'giao lưu văn hóa' } ] },
+                { id: 'u4-q10', category: 'Từ vựng', type: 'fill', level: 'Thông hiểu', question: 'ASEAN promotes peace and ______ among member states.', answer: 'cooperation', explanation: 'Cụm từ: promote peace and cooperation (thúc đẩy hòa bình và hợp tác).' },
+                { id: 'u4-q11', category: 'Từ vựng', type: 'fill', level: 'Thông hiểu', question: 'Viet Nam plays an important role in regional ______.', answer: 'development', explanation: 'Regional development: Sự phát triển khu vực.' },
+                { id: 'u4-q12', category: 'Kỹ năng', type: 'fill', level: 'Thông hiểu', question: 'Students can improve their ______ skills through exchange programmes.', answer: 'leadership', explanation: 'Leadership skills: Kỹ năng lãnh đạo.' },
+                { id: 'u4-q13', category: 'Kỹ năng', type: 'fill', level: 'Thông hiểu', question: 'I would like to ______ a cultural exchange activity.', answer: 'propose', explanation: 'Propose: đề xuất.' },
+                { id: 'u4-q14', category: 'Từ vựng', type: 'synonym', level: 'Thông hiểu', question: '"Promote" is closest in meaning to ______.', options: ['encourage', 'stop', 'forget', 'reduce'], answer: 'encourage', explanation: 'Promote đồng nghĩa với encourage.' },
+                { id: 'u4-q15', category: 'Từ vựng', type: 'synonym', level: 'Thông hiểu', question: '"Participant" is closest in meaning to ______.', options: ['person who joins', 'person who refuses', 'person who teaches', 'person who leaves'], answer: 'person who joins', explanation: 'Participant là người tham gia.' },
+                { id: 'u4-q16', category: 'Từ vựng', type: 'antonym', level: 'Thông hiểu', question: 'The opposite of "cooperation" is ______.', options: ['conflict', 'teamwork', 'support', 'friendship'], answer: 'conflict', explanation: 'Trái nghĩa với hợp tác là xung đột (conflict).' },
+                { id: 'u4-q17', category: 'Từ vựng', type: 'antonym', level: 'Thông hiểu', question: 'The opposite of "diversity" is ______.', options: ['similarity', 'variety', 'difference', 'culture'], answer: 'similarity', explanation: 'Trái nghĩa với đa dạng là sự tương đồng (similarity).' }
+            ],
+            unit5: [
+                { id: 'u5-q1', category: 'Từ vựng', type: 'mcq', level: 'Nhận biết', question: 'Global warming means ______.', options: ['nóng lên toàn cầu', 'giao lưu văn hóa', 'học bổng', 'đoàn kết'], answer: 'nóng lên toàn cầu', explanation: 'Global warming có nghĩa là hiện tượng nóng lên toàn cầu.' },
+                { id: 'u5-q2', category: 'Từ vựng', type: 'mcq', level: 'Nhận biết', question: 'Greenhouse gases are one cause of ______.', options: ['climate change', 'cultural exchange', 'scholarship', 'leadership'], answer: 'climate change', explanation: 'Khí nhà kính gây ra biến đổi khí hậu.' },
+                { id: 'u5-q3', category: 'Từ vựng', type: 'mcq', level: 'Nhận biết', question: 'Carbon dioxide is a type of ______.', options: ['greenhouse gas', 'member state', 'participant', 'proposal'], answer: 'greenhouse gas', explanation: 'CO2 là một loại khí nhà kính.' },
+                { id: 'u5-q4', category: 'Kỹ năng', type: 'mcq', level: 'Thông hiểu', question: 'Burning fossil fuels increases ______.', options: ['emissions', 'scholarships', 'communication', 'cooperation'], answer: 'emissions', explanation: 'Đốt nhiên liệu hóa thạch làm tăng khí thải (emissions).' },
+                { id: 'u5-q5', category: 'Từ vựng', type: 'mcq', level: 'Nhận biết', question: 'Deforestation means ______.', options: ['nạn phá rừng', 'hạn hán', 'lũ lụt', 'tái chế'], answer: 'nạn phá rừng', explanation: 'Deforestation là nạn phá rừng.' },
+                { id: 'u5-q6', category: 'Từ vựng', type: 'mcq', level: 'Thông hiểu', question: 'Renewable energy is better for ______.', options: ['the environment', 'pollution', 'emissions', 'fossil fuels'], answer: 'the environment', explanation: 'Năng lượng tái tạo tốt hơn cho môi trường.' },
+                { id: 'u5-q7', category: 'Ngữ pháp', type: 'mcq', level: 'Thông hiểu', question: 'If people recycle more, the environment ______ cleaner.', options: ['will become', 'became', 'becomes', 'has become'], answer: 'will become', explanation: 'Câu điều kiện loại 1.' },
+                { id: 'u5-q8', category: 'Ngữ pháp', type: 'mcq', level: 'Thông hiểu', question: 'Scientists said that global warming ______ more serious.', options: ['was becoming', 'becomes', 'become', 'will become'], answer: 'was becoming', explanation: 'Câu tường thuật: lùi thì.' },
+                { id: 'u5-q9', category: 'Từ vựng', type: 'matching', level: 'Nhận biết', question: 'Ghép nối thuật ngữ về môi trường:', pairs: [ { left: 'drought', right: 'hạn hán' }, { left: 'flood', right: 'lũ lụt' }, { left: 'recycle', right: 'tái chế' }, { left: 'ecosystem', right: 'hệ sinh thái' } ] },
+                { id: 'u5-q10', category: 'Từ vựng', type: 'fill', level: 'Thông hiểu', question: 'Climate change affects people, animals and the ______.', answer: 'environment', explanation: 'Biến đổi khí hậu ảnh hưởng đến môi trường.' },
+                { id: 'u5-q11', category: 'Từ vựng', type: 'fill', level: 'Thông hiểu', question: 'We should use public transport to reduce carbon ______.', answer: 'emissions', explanation: 'Giảm khí thải carbon.' },
+                { id: 'u5-q12', category: 'Từ vựng', type: 'fill', level: 'Thông hiểu', question: 'Planting trees can reduce carbon ______.', answer: 'dioxide', explanation: 'Carbon dioxide: CO2.' },
+                { id: 'u5-q13', category: 'Từ vựng', type: 'fill', level: 'Thông hiểu', question: 'If we protect forests, we will reduce ______ warming.', answer: 'global', explanation: 'Global warming: Nóng lên toàn cầu.' },
+                { id: 'u5-q14', category: 'Từ vựng', type: 'synonym', level: 'Thông hiểu', question: '"Reduce" is closest in meaning to ______.', options: ['decrease', 'increase', 'destroy', 'cause'], answer: 'decrease', explanation: 'Reduce = Decrease (giảm).' },
+                { id: 'u5-q15', category: 'Từ vựng', type: 'synonym', level: 'Thông hiểu', question: '"Protect" is closest in meaning to ______.', options: ['keep safe', 'damage', 'pollute', 'waste'], answer: 'keep safe', explanation: 'Protect = Keep safe (bảo vệ).' },
+                { id: 'u5-q16', category: 'Từ vựng', type: 'antonym', level: 'Thông hiểu', question: 'The opposite of "increase" is ______.', options: ['reduce', 'develop', 'promote', 'produce'], answer: 'reduce', explanation: 'Ngược với tăng là giảm.' },
+                { id: 'u5-q17', category: 'Từ vựng', type: 'antonym', level: 'Thông hiểu', question: 'The opposite of "renewable" is ______.', options: ['non-renewable', 'natural', 'useful', 'green'], answer: 'non-renewable', explanation: 'Ngược với tái tạo được là không tái tạo được.' }
+            ]
+        };
+
+        const shuffleArray = (array) => [...array].sort(() => Math.random() - 0.5);
+
+        const Icon = ({ name, className = "w-5 h-5" }) => {
+            useEffect(() => { lucide.createIcons(); }, []);
+            return <i data-lucide={name} className={className}></i>;
+        };
+
+        // --- COMPONENT CHÍNH ---
+        function App() {
+            const [page, setPage] = useState('home');
+            const [userProfile, setUserProfile] = useState(() => {
+                const saved = localStorage.getItem('e11_user_profile');
+                return saved ? JSON.parse(saved) : { name: '', class: '' };
+            });
+
+            const [selectedUnit, setSelectedUnit] = useState(null);
+            const [quizQuestions, setQuizQuestions] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [userAnswers, setUserAnswers] = useState({});
+            const [lastResult, setLastResult] = useState(() => {
+                const saved = localStorage.getItem('e11_last_result');
+                return saved ? JSON.parse(saved) : null;
+            });
+
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            const [startTime, setStartTime] = useState(null);
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const [submitStatus, setSubmitStatus] = useState(null);
+            const [aiFeedback, setAiFeedback] = useState("");
+            const [isAiLoading, setIsAiLoading] = useState(false);
+            const [showReview, setShowReview] = useState(false);
+            const [shuffledMatchingOptions, setShuffledMatchingOptions] = useState({});
+
+            useEffect(() => {
+                localStorage.setItem('e11_user_profile', JSON.stringify(userProfile));
+            }, [userProfile]);
+
+            const startQuiz = (unitId) => {
+                if (!userProfile.name.trim() || !userProfile.class.trim()) {
+                    setPage('profile');
+                    setSelectedUnit(unitId);
+                    return;
+                }
+
+                let raw = [];
+                if (unitId === 'random') {
+                    raw = shuffleArray([...QUESTIONS_DATA.unit4, ...QUESTIONS_DATA.unit5]).slice(0, 20);
+                } else {
+                    raw = shuffleArray(QUESTIONS_DATA[unitId]).slice(0, 20);
+                }
+
+                const matchShuffles = {};
+                const prepared = raw.map(q => {
+                    if (['mcq', 'synonym', 'antonym'].includes(q.type)) {
+                        return { ...q, options: shuffleArray(q.options) };
+                    }
+                    if (q.type === 'matching') {
+                        matchShuffles[q.id] = shuffleArray(q.pairs.map(p => p.right));
+                    }
+                    return q;
+                });
+
+                setShuffledMatchingOptions(matchShuffles);
+                setQuizQuestions(prepared);
+                setSelectedUnit(unitId);
+                setCurrentIndex(0);
+                setUserAnswers({});
+                setStartTime(Date.now());
+                setSubmitStatus(null);
+                setShowReview(false);
+                setPage('quiz');
+                setIsMenuOpen(false);
+            };
+
+            const calculateAndFinish = () => {
+                let score = 0;
+                const catScores = { 'Từ vựng': 0, 'Ngữ pháp': 0, 'Kỹ năng': 0 };
+
+                quizQuestions.forEach(q => {
+                    let correct = false;
+                    if (q.type === 'matching') {
+                        correct = q.pairs.every((p, i) => userAnswers[`${q.id}-${i}`] === p.right);
+                    } else {
+                        correct = (userAnswers[q.id] || "").toString().toLowerCase().trim() === q.answer.toLowerCase().trim();
+                    }
+                    if (correct) {
+                        score++;
+                        catScores[q.category] = (catScores[q.category] || 0) + 1;
+                    }
+                });
+
+                const duration = Math.floor((Date.now() - startTime) / 1000);
+                const res = {
+                    name: userProfile.name,
+                    class: userProfile.class,
+                    score,
+                    total: quizQuestions.length,
+                    categoryScores: catScores,
+                    unit: selectedUnit,
+                    date: new Date().toLocaleString('vi-VN'),
+                    duration: `${Math.floor(duration/60)}p ${duration%60}s`,
+                    questionsData: quizQuestions,
+                    userAnswers,
+                    shuffledMatching: shuffledMatchingOptions
+                };
+                setLastResult(res);
+                localStorage.setItem('e11_last_result', JSON.stringify(res));
+                setPage('results');
+            };
+
+            const submitToSheets = async () => {
+                setIsSubmitting(true);
+                try {
+                    const p = new URLSearchParams();
+                    p.append('name', lastResult.name);
+                    p.append('class', lastResult.class);
+                    p.append('unit', lastResult.unit);
+                    p.append('score_vocabulary', lastResult.categoryScores['Từ vựng']);
+                    p.append('score_grammar', lastResult.categoryScores['Ngữ pháp']);
+                    p.append('score_skills', lastResult.categoryScores['Kỹ năng']);
+                    p.append('total_score', `${lastResult.score}/${lastResult.total}`);
+                    p.append('duration', lastResult.duration);
+                    p.append('timestamp', lastResult.date);
+
+                    await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: p });
+                    setSubmitStatus('success');
+                } catch (e) { setSubmitStatus('error'); } finally { setIsSubmitting(false); }
+            };
+
+            const analyzeWithAi = async () => {
+                setIsAiLoading(true);
+                const prompt = `Phân tích kết quả thi Anh 11 của ${lastResult.name}, Lớp ${lastResult.class}: ${lastResult.score}/${lastResult.total}. Hãy nhận xét ngắn gọn và đưa ra lời khuyên ôn tập cụ thể bằng Tiếng Việt.`;
+                try {
+                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    const json = await resp.json();
+                    setAiFeedback(json.candidates?.[0]?.content?.parts?.[0]?.text || "AI bận.");
+                } catch { setAiFeedback("Lỗi kết nối AI."); } finally { setIsAiLoading(false); }
+            };
+
+            // --- RENDER PARTS ---
+            return (
+                <div className="min-h-screen flex flex-col">
+                    {/* Header */}
+                    <header className="bg-white shadow-sm sticky top-0 z-50 px-4 h-16 flex items-center justify-between">
+                        <div className="flex items-center gap-2 cursor-pointer" onClick={() => setPage('home')}>
+                            <div className="bg-[#0B3D91] p-1.5 rounded-lg text-white"><Icon name="book-open" /></div>
+                            <span className="font-black text-xl text-[#0B3D91]">E11 HUB</span>
+                        </div>
+                        <nav className="hidden md:flex gap-6 font-bold text-gray-500">
+                            <button onClick={() => setPage('home')} className="hover:text-[#0B3D91]">Trang chủ</button>
+                            <button onClick={() => startQuiz('unit4')} className="hover:text-[#0B3D91]">Unit 4</button>
+                            <button onClick={() => startQuiz('unit5')} className="hover:text-[#C2185B]">Unit 5</button>
+                        </nav>
+                        <button className="md:hidden p-2" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+                            <Icon name={isMenuOpen ? "x" : "menu"} />
+                        </button>
+                    </header>
+
+                    {/* Mobile Menu */}
+                    {isMenuOpen && (
+                        <div className="md:hidden bg-white border-t p-4 flex flex-col gap-4 font-bold text-gray-600 animate-fade-in">
+                            <button onClick={() => {setPage('home'); setIsMenuOpen(false);}}>Trang chủ</button>
+                            <button onClick={() => {startQuiz('unit4'); setIsMenuOpen(false);}}>Unit 4</button>
+                            <button onClick={() => {startQuiz('unit5'); setIsMenuOpen(false);}}>Unit 5</button>
+                        </div>
+                    )}
+
+                    <main className="flex-grow p-4 md:p-8">
+                        {page === 'home' && (
+                            <div className="max-w-4xl mx-auto space-y-8 animate-fade-in">
+                                <section className="bg-gradient-to-br from-[#0B3D91] to-[#1e56b3] text-white p-8 md:p-16 rounded-[2.5rem] text-center shadow-xl">
+                                    <h1 className="text-3xl md:text-5xl font-black mb-4">ÔN TẬP TIẾNG ANH 11</h1>
+                                    <p className="mb-8 opacity-80 italic">"Ôn nhanh - Làm chắc - Nhớ lâu"</p>
+                                    <button onClick={() => startQuiz('random')} className="bg-[#F4B400] text-white px-10 py-4 rounded-2xl font-black text-lg shadow-lg hover:scale-105 transition-transform active:scale-95">THI THỬ NGẪU NHIÊN</button>
+                                </section>
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    <div className="bg-white p-8 rounded-[2rem] shadow-md border-b-8 border-[#0B3D91]">
+                                        <Icon name="globe" className="text-[#0B3D91] w-10 h-10 mb-4" />
+                                        <h3 className="text-2xl font-black mb-2">Unit 4: ASEAN</h3>
+                                        <button onClick={() => startQuiz('unit4')} className="w-full bg-[#0B3D91] text-white py-4 rounded-xl font-bold mt-4">LUYỆN TẬP</button>
+                                    </div>
+                                    <div className="bg-white p-8 rounded-[2rem] shadow-md border-b-8 border-[#C2185B]">
+                                        <Icon name="thermometer" className="text-[#C2185B] w-10 h-10 mb-4" />
+                                        <h3 className="text-2xl font-black mb-2">Unit 5: Warming</h3>
+                                        <button onClick={() => startQuiz('unit5')} className="w-full bg-[#C2185B] text-white py-4 rounded-xl font-bold mt-4">LUYỆN TẬP</button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {page === 'profile' && (
+                            <div className="max-w-md mx-auto py-10 animate-fade-in">
+                                <div className="bg-white rounded-[2rem] shadow-2xl p-8 border border-gray-100">
+                                    <h2 className="text-2xl font-black text-center mb-6">Thông tin học sinh</h2>
+                                    <div className="space-y-4">
+                                        <input 
+                                            type="text" placeholder="Họ và tên" value={userProfile.name}
+                                            className="w-full p-4 rounded-2xl border-2 border-gray-100 outline-none font-bold focus:border-[#0B3D91]"
+                                            onChange={(e) => setUserProfile({...userProfile, name: e.target.value})}
+                                        />
+                                        <input 
+                                            type="text" placeholder="Lớp (VD: 11A1)" value={userProfile.class}
+                                            className="w-full p-4 rounded-2xl border-2 border-gray-100 outline-none font-bold focus:border-[#0B3D91]"
+                                            onChange={(e) => setUserProfile({...userProfile, class: e.target.value})}
+                                        />
+                                        <button 
+                                            disabled={!userProfile.name || !userProfile.class}
+                                            onClick={() => startQuiz(selectedUnit)}
+                                            className="w-full bg-[#0B3D91] text-white py-4 rounded-2xl font-black text-lg disabled:opacity-50"
+                                        >BẮT ĐẦU</button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {page === 'quiz' && quizQuestions.length > 0 && (
+                            <div className="max-w-3xl mx-auto animate-fade-in">
+                                <div className="mb-6 flex items-center justify-between">
+                                    <button onClick={() => setPage('home')} className="text-gray-400 font-bold">Thoát</button>
+                                    <div className="text-xl font-black text-[#0B3D91]">CÂU {currentIndex + 1} / {quizQuestions.length}</div>
+                                    <div className="bg-[#0B3D91] text-white px-3 py-1 rounded-full text-xs font-bold uppercase">{quizQuestions[currentIndex].category}</div>
+                                </div>
+                                <div className="bg-white rounded-[2rem] shadow-xl p-6 md:p-10 min-h-[400px] flex flex-col">
+                                    <div className="flex-grow">
+                                        {['mcq', 'synonym', 'antonym'].includes(quizQuestions[currentIndex].type) && (
+                                            <div>
+                                                <h2 className="text-xl md:text-2xl font-bold mb-8">{quizQuestions[currentIndex].question}</h2>
+                                                <div className="grid gap-3">
+                                                    {quizQuestions[currentIndex].options.map((opt, i) => (
+                                                        <button 
+                                                            key={i} onClick={() => setUserAnswers({...userAnswers, [quizQuestions[currentIndex].id]: opt})}
+                                                            className={`text-left p-4 rounded-2xl border-2 font-bold transition-all ${userAnswers[quizQuestions[currentIndex].id] === opt ? 'border-[#0B3D91] bg-blue-50 text-[#0B3D91]' : 'border-gray-100 hover:border-gray-300'}`}
+                                                        >
+                                                            {String.fromCharCode(65 + i)}. {opt}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                        {quizQuestions[currentIndex].type === 'fill' && (
+                                            <div>
+                                                <p className="text-xl font-bold mb-6">{quizQuestions[currentIndex].question.replace('______', '____')}</p>
+                                                <input 
+                                                    type="text" value={userAnswers[quizQuestions[currentIndex].id] || ""}
+                                                    className="w-full p-4 rounded-2xl border-2 border-gray-100 outline-none font-bold text-xl"
+                                                    onChange={(e) => setUserAnswers({...userAnswers, [quizQuestions[currentIndex].id]: e.target.value})}
+                                                />
+                                            </div>
+                                        )}
+                                        {quizQuestions[currentIndex].type === 'matching' && (
+                                            <div className="space-y-4">
+                                                <p className="font-bold text-gray-500">{quizQuestions[currentIndex].question}</p>
+                                                {quizQuestions[currentIndex].pairs.map((p, i) => (
+                                                    <div key={i} className="flex flex-col sm:flex-row items-center gap-2">
+                                                        <div className="bg-gray-50 border p-3 rounded-xl flex-1 w-full font-bold text-[#0B3D91]">{p.left}</div>
+                                                        <select 
+                                                            value={userAnswers[`${quizQuestions[currentIndex].id}-${i}`] || ""}
+                                                            className="p-3 rounded-xl border-2 flex-1 w-full outline-none font-bold"
+                                                            onChange={(e) => setUserAnswers({...userAnswers, [`${quizQuestions[currentIndex].id}-${i}`]: e.target.value})}
+                                                        >
+                                                            <option value="">Chọn nghĩa...</option>
+                                                            {shuffledMatchingOptions[quizQuestions[currentIndex].id]?.map((opt, j) => <option key={j} value={opt}>{opt}</option>)}
+                                                        </select>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="mt-10 flex gap-4">
+                                        {currentIndex > 0 && <button onClick={() => setCurrentIndex(c => c - 1)} className="p-4 rounded-2xl border-2 text-gray-400 font-bold"><Icon name="chevron-left" /></button>}
+                                        <button onClick={() => currentIndex < quizQuestions.length - 1 ? setCurrentIndex(currentIndex + 1) : calculateAndFinish()} className="flex-1 bg-[#0B3D91] text-white py-4 rounded-2xl font-black text-xl shadow-lg">
+                                            {currentIndex < quizQuestions.length - 1 ? 'CÂU TIẾP THEO' : 'NỘP BÀI'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {page === 'results' && (
+                            <div className="max-w-3xl mx-auto py-10 animate-fade-in pb-20">
+                                <div className="bg-white rounded-[2.5rem] shadow-2xl p-8 text-center">
+                                    <Icon name="award" className="w-20 h-20 text-[#F4B400] mx-auto mb-4" />
+                                    <h2 className="text-4xl font-black text-[#0B3D91] mb-2">{lastResult.score}/{lastResult.total}</h2>
+                                    <p className="text-gray-400 font-bold mb-8 uppercase text-xs">{lastResult.duration} làm bài</p>
+
+                                    <div className="bg-[#0B3D91] text-white p-6 rounded-3xl text-left mb-6 relative overflow-hidden">
+                                        <h3 className="font-black text-sm uppercase mb-4 flex items-center gap-2"><Icon name="sparkles" /> Phân tích AI</h3>
+                                        {!aiFeedback ? (
+                                            <button onClick={analyzeWithAi} disabled={isAiLoading} className="bg-white text-[#0B3D91] px-6 py-2 rounded-xl font-bold text-xs">
+                                                {isAiLoading ? "ĐANG PHÂN TÍCH..." : "XEM NHẬN XÉT AI"}
+                                            </button>
+                                        ) : <div className="text-sm opacity-90 whitespace-pre-wrap">{aiFeedback}</div>}
+                                    </div>
+
+                                    <div className="grid gap-3 mb-10">
+                                        <button onClick={() => setShowReview(!showReview)} className="w-full bg-[#C2185B] text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2">
+                                            <Icon name="eye" /> {showReview ? "ẨN ĐÁP ÁN" : "XEM ĐÁP ÁN & GIẢI THÍCH"}
+                                        </button>
+                                        {!submitStatus && (
+                                            <button disabled={isSubmitting} onClick={submitToSheets} className="w-full border-2 border-green-500 text-green-600 py-4 rounded-2xl font-bold flex items-center justify-center gap-2">
+                                                {isSubmitting ? "ĐANG GỬI..." : "GỬI ĐIỂM LÊN LỚP"}
+                                            </button>
+                                        )}
+                                        <button onClick={() => setPage('home')} className="w-full bg-gray-100 text-gray-500 py-4 rounded-2xl font-bold">VỀ TRANG CHỦ</button>
+                                    </div>
+
+                                    {showReview && (
+                                        <div className="text-left space-y-6">
+                                            <h3 className="text-2xl font-black text-[#0B3D91] underline decoration-[#F4B400] underline-offset-8">CHI TIẾT BÀI LÀM</h3>
+                                            {lastResult.questionsData.map((q, i) => {
+                                                const uAns = lastResult.userAnswers[q.id];
+                                                let correct = false;
+                                                if(q.type === 'matching') correct = q.pairs.every((p, idx) => lastResult.userAnswers[`${q.id}-${idx}`] === p.right);
+                                                else correct = (uAns || "").toString().toLowerCase().trim() === q.answer.toLowerCase().trim();
+
+                                                return (
+                                                    <div key={q.id} className={`p-6 rounded-3xl border-2 ${correct ? 'border-green-100 bg-green-50/20' : 'border-red-100 bg-red-50/20'}`}>
+                                                        <p className="font-bold text-gray-800 mb-4">{i+1}. {q.question}</p>
+                                                        {q.type === 'mcq' && (
+                                                            <div className="grid gap-2 mb-4">
+                                                                {q.options.map(opt => (
+                                                                    <div key={opt} className={`p-3 rounded-xl border text-sm font-bold ${opt === q.answer ? 'bg-green-500 text-white' : (opt === uAns ? 'bg-red-500 text-white' : 'bg-white')}`}>{opt}</div>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                        {q.type === 'fill' && (
+                                                            <div className="text-sm mb-4">
+                                                                <p className="text-red-500">Bạn ghi: {uAns || "Trống"}</p>
+                                                                <p className="text-green-500">Đúng: {q.answer}</p>
+                                                            </div>
+                                                        )}
+                                                        {q.type === 'matching' && (
+                                                            <div className="space-y-2 mb-4">
+                                                                {q.pairs.map((p, idx) => {
+                                                                    const sAns = lastResult.userAnswers[`${q.id}-${idx}`];
+                                                                    return <div className="text-xs font-bold p-2 bg-white rounded-lg border">{p.left} → <span className={sAns === p.right ? 'text-green-600' : 'text-red-600'}>{sAns || "..."} (Đúng: {p.right})</span></div>
+                                                                })}
+                                                            </div>
+                                                        )}
+                                                        <div className="pt-4 border-t border-gray-200 text-xs italic text-gray-500">GIẢI THÍCH: {q.explanation}</div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    <footer className="py-8 text-center text-gray-300 text-[10px] tracking-[0.3em] font-black uppercase">
+                        ENGLISH 11 REVISION HUB • AI POWERED
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
